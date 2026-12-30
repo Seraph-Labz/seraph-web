@@ -23,7 +23,7 @@ const mono = JetBrains_Mono({
 });
 
 const description =
-  "Every chain. Every bridge. One truth. Seraph tracks cross-chain transactions across 8 protocols and 14 chains.";
+  "Every chain. Every bridge. One truth. Seraph tracks cross-chain transactions across 8 protocols and 16 chains.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://seraphh.xyz"),

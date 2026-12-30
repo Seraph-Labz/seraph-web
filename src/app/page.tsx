@@ -1,144 +1,96 @@
-import Image from "next/image";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
-import { PROTOCOL_LOGOS } from "@public";
+import { ChainMark, ProtocolMark, StatusBadge } from "@/components/explorer/kit";
+import { Shell } from "@/components/explorer/shell";
+import { Sigil, Sky } from "@/components/explorer/sigil";
+import { explorerOpen } from "@/lib/explorer/gate";
+import { CHAIN_IDS, CHAINS, EXPLORER_HOME, GITHUB_URL, PROTOCOL_IDS, PROTOCOLS, X_URL } from "@/lib/explorer/meta";
+import type { StageState, TxStatus } from "@/lib/explorer/types";
 
-import { SigilDefs } from "@/components/brand/sigil-defs";
-import { Starfield } from "@/components/starfield";
-import { WitnessCounter } from "@/components/witness-counter";
+const wings = (lit: number, next: StageState = "upcoming"): StageState[] =>
+  Array.from({ length: 6 }, (_, i) => (i < lit ? "done" : i === lit ? next : "upcoming"));
 
-import styles from "./page.module.css";
+const STAGES = [
+  ["Signed", "The sender locks or burns funds on the source chain."],
+  ["Finalized", "The source chain makes that block permanent."],
+  ["Attested", "The bridge's verifiers sign the message."],
+  ["Relayed", "A relayer carries it to the destination chain."],
+  ["Executed", "The destination contract runs the message."],
+  ["Settled", "The recipient holds the funds."],
+];
 
-const PROTOCOLS = [
-  { src: PROTOCOL_LOGOS.layerzero, label: "LayerZero" },
-  { src: PROTOCOL_LOGOS.wormhole, label: "Wormhole" },
-  { src: PROTOCOL_LOGOS.across, label: "Across" },
-  { src: PROTOCOL_LOGOS.hop, label: "Hop" },
-  { src: PROTOCOL_LOGOS.cctp, label: "Circle CCTP" },
-  { src: PROTOCOL_LOGOS.axelar, label: "Axelar" },
-  { src: PROTOCOL_LOGOS.stargate, label: "Stargate" },
-  { src: PROTOCOL_LOGOS.connext, label: "Connext" },
-] as const;
+const STATES: { status: TxStatus; wings: StageState[]; body: string }[] = [
+  { status: "pending", wings: wings(1, "waiting"), body: "Signed, and waiting for the source chain to finalize." },
+  { status: "inflight", wings: wings(3, "active"), body: "Between chains. The lit wing shows who holds it now." },
+  { status: "completed", wings: wings(6), body: "Delivered. The funds are on the destination chain." },
+  { status: "failed", wings: wings(4, "failed"), body: "Stopped. The broken wing shows where, and what to do next." },
+];
 
 export default function Home() {
+  const open = explorerOpen();
   return (
-    <div className={styles.page}>
-      <Starfield />
-      <div className={styles.aurora} aria-hidden="true" />
-      <div className={styles.vignette} aria-hidden="true" />
-
-      <SigilDefs />
-
-      <div className={styles.watermark} aria-hidden="true">
-        <svg viewBox="-80 -80 160 160">
-          <use href="#sigil" />
-        </svg>
-      </div>
-
-      <header className={styles.header}>
-        <Link className={styles.brand} href="/">
-          <svg width="26" height="26" viewBox="-80 -80 160 160" aria-hidden="true">
-            <use href="#sigil" />
-          </svg>
-          <span className={styles.mark}>Seraph</span>
-        </Link>
-        <nav className={styles.topNav}>
-          <Link href="/constellation">Constellation</Link>
-          <Link href="/manifesto">Manifesto</Link>
-          <Link href="/waitlist" className={styles.cta}>
-            <span>Join waitlist</span>
-            <svg width="10" height="10" aria-hidden="true">
-              <use href="#i-arrow" />
-            </svg>
-          </Link>
-        </nav>
-      </header>
-
-      <main className={styles.stage}>
-        <div className={`${styles.eyebrow} ${styles.fadeIn}`} aria-label="Status">
-          <span className={styles.pulse} />
-          <span>
-            Building · Arriving <em>Summer MMXXVI</em>
-          </span>
-        </div>
-
-        <div className={`${styles.heroSigil} ${styles.fadeIn} ${styles.d1}`} aria-hidden="true">
-          <svg viewBox="-80 -80 160 160" width="100%" height="100%">
-            <use href="#sigil" />
-          </svg>
-        </div>
-
-        <h1 className={`${styles.wordmark} ${styles.fadeIn} ${styles.d2}`}>
-          Ser<em>aph</em>
-        </h1>
-
-        <div className={`${styles.taglineLine} ${styles.fadeIn} ${styles.d3}`}>
-          Every chain. Every bridge.
-          <br />
-          <span className={styles.accent}>One truth.</span>
-        </div>
-
-        <p className={`${styles.pitch} ${styles.fadeIn} ${styles.d4}`}>
-          Seraph is a <strong>cross-chain transaction explorer</strong> for the multichain world. Search
-          any hash. Read the whole route — source, bridge, destination — as one journey. We&apos;re
-          building it now. It arrives this summer.
-        </p>
-
-        <div className={`${styles.ctaRow} ${styles.fadeIn} ${styles.d5}`}>
-          <Link className={`${styles.btn} ${styles.primary}`} href="/waitlist">
-            <span>Join the witness list</span>
-            <svg width="12" height="12" className={styles.arrow} aria-hidden="true">
-              <use href="#i-arrow" />
-            </svg>
-          </Link>
-          <Link className={styles.btn} href="/manifesto">
-            Read the manifesto
-          </Link>
-        </div>
-
-        <div className={`${styles.witnessChip} ${styles.fadeIn} ${styles.d6}`} aria-live="polite">
-          <span className={styles.liveDot} />
-          <span>
-            <WitnessCounter /> already on the list · Building in the open
-          </span>
-        </div>
-
-        <div className={`${styles.coverage} ${styles.fadeIn} ${styles.d7}`}>
-          <div className={styles.lead}>— Watching in preparation —</div>
-          <div className={styles.protoStrip}>
-            {PROTOCOLS.map((p) => (
-              <div className={styles.protoCell} key={p.label}>
-                <Image src={p.src} alt={p.label} width={42} height={42} />
-                <span className={styles.tip}>{p.label}</span>
-              </div>
-            ))}
+    <Shell>
+      <Sky stars={130} />
+      <main>
+        <section className="hero land">
+          <div className="wm"><Sigil glow={false} /></div>
+          <div className="glow" />
+          <div className="in wrap">
+            <div className="sig"><Sigil /></div>
+            <h1><span>Every chain.</span> <span>Every bridge.</span> <span>One truth.</span></h1>
+            <p className="lead">
+              Seraph is a cross-chain transaction explorer. Paste one hash and read the whole route: the chain it left, the bridge
+              that carried it, and the chain where it lands.
+            </p>
+            <div className="acts">
+              {open ? (
+                <Link className="btn pri" href={EXPLORER_HOME}>Open the explorer<ArrowRight size={16} aria-hidden="true" /></Link>
+              ) : (
+                <a className="btn pri" href={X_URL} target="_blank" rel="noopener noreferrer">Follow on X<ArrowUpRight size={16} aria-hidden="true" /></a>
+              )}
+              <a className="btn" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">View on GitHub<ArrowUpRight size={16} aria-hidden="true" /></a>
+            </div>
+            {!open && <p className="hint">In development. The explorer is not open yet.</p>}
           </div>
-          <div className={styles.fine}>
-            Eight bridges<span className={styles.sep}>·</span>Fourteen chains
-            <span className={styles.sep}>·</span>One sky
-          </div>
+        </section>
+
+        <div className="wrap">
+          <section id="stages">
+            <div className="sech"><div><h2>Six stages, six wings</h2><p>Every bridge works differently. Seraph reads them all as the same six steps, and lights one wing for each.</p></div></div>
+            <ol className="stages">
+              {STAGES.map(([name, body], i) => (
+                <li key={name}>
+                  <Sigil wings={wings(i + 1)} />
+                  <div><h3>{name}</h3><p>{body}</p></div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="sec">
+            <div className="sech"><div><h2>Always know where it stands</h2><p>A crossing is in one of four states. Each has its own color and its own icon.</p></div></div>
+            <ul className="states">
+              {STATES.map((s) => (
+                <li key={s.status}>
+                  <Sigil wings={s.wings} />
+                  <div><StatusBadge status={s.status} /><p>{s.body}</p></div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="sec" id="coverage">
+            <div className="sech"><div><h2>Eight bridges, sixteen chains</h2><p>One search covers all of them. You do not need to know which bridge carried the transaction.</p></div></div>
+            <ul className="marks">
+              {PROTOCOL_IDS.map((id) => <li key={id}><ProtocolMark id={id} size={32} />{PROTOCOLS[id].name}</li>)}
+            </ul>
+            <ul className="marks small">
+              {CHAIN_IDS.map((id) => <li key={id}><ChainMark id={id} size={24} />{CHAINS[id].name}</li>)}
+            </ul>
+          </section>
         </div>
       </main>
-
-      <footer className={styles.footer}>
-        <div className={styles.footerTop}>
-          <div>© MMXXVI Seraph Labs · Seraphh.xyz</div>
-          <div className={styles.flinks}>
-            <Link href="/waitlist">Waitlist</Link>
-            <Link href="/constellation">Constellation</Link>
-            <Link href="/manifesto">Manifesto</Link>
-            <a href="mailto:hello@seraphh.xyz">Contact</a>
-          </div>
-        </div>
-        <div className={styles.socials}>
-          <a href="https://github.com/Seraph-Labz" target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
-          <a href="https://x.com/Seraph_xyz" target="_blank" rel="noopener noreferrer">
-            X
-          </a>
-        </div>
-      </footer>
-    </div>
+    </Shell>
   );
 }
